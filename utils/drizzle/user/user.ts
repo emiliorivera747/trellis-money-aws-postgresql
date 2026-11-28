@@ -1,6 +1,13 @@
 import { db } from "@/drizzle/db";
-import { eq, or } from "drizzle-orm";
+import { eq, or, sql } from "drizzle-orm";
 import { user } from "@/drizzle/schema";
+
+/**
+ * Case-insensitive email match. Compares `lower(email)` so it uses the
+ * `User_email_lower_key` unique index.
+ */
+const emailEquals = (email: string) =>
+  eq(sql`lower(${user.email})`, email.trim().toLowerCase());
 
 /**
  * Fetches a user by email.
@@ -12,7 +19,7 @@ export const getUserByEmail = async (email: string) => {
   const userDB = await db
     .select()
     .from(user)
-    .where(eq(user.email, email))
+    .where(emailEquals(email))
     .limit(1);
 
   return userDB[0] ?? null;
@@ -147,7 +154,7 @@ export const getUserByEmailOrId = async (email: string, userId: string) => {
   const userDB = await db
     .select()
     .from(user)
-    .where(or(eq(user.email, email), eq(user.userId, userId)))
+    .where(or(emailEquals(email), eq(user.userId, userId)))
     .limit(1);
 
   return userDB[0] ?? null;
@@ -183,7 +190,7 @@ export const updateUserByEmail = async (
       fullName: data.fullName,
       userId: data.userId,
     })
-    .where(eq(user.email, email))
+    .where(emailEquals(email))
     .returning();
 
   return updatedUser[0] ?? null;

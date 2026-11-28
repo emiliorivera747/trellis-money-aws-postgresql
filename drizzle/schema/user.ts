@@ -20,7 +20,7 @@ import {
  * 
  * @field userId - UUID primary key
  * @field customerId - Stripe Customer ID (unique, nullable)
- * @field email - User email address (unique, not null)
+ * @field email - User email address (unique ignoring case, not null)
  * @field userName - User name (nullable)
  * @field emailVerified - Email confirmation status (default: false)
  * @field phoneVerified - Phone/SMS verification status (default: false)
@@ -33,7 +33,7 @@ export const user = pgTable(
   {
     userId: text("user_id").primaryKey().notNull(),
     customerId: text("customer_id").unique(),
-    email: text().notNull().unique(),
+    email: text().notNull(),
     fullName: text("full_name"),
     emailVerified: boolean("email_verified").default(false),
     phoneVerified: boolean("phone_verified").default(false),
@@ -55,7 +55,9 @@ export const user = pgTable(
   },
   (table) => [
     uniqueIndex("User_customer_id_key").on(table.customerId),
-    uniqueIndex("User_email_key").on(table.email),
+    // Case-insensitive: "Ben@x.com" and "ben@x.com" can't both exist.
+    // Look emails up with `lower(email)` (see emailEquals) so this index is used.
+    uniqueIndex("User_email_lower_key").on(sql`lower(${table.email})`),
   ]
 );
 
